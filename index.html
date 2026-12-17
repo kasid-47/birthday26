@@ -147,10 +147,18 @@ body[data-stage="wished"] .smoke path:nth-child(3){animation-delay:.5s}
 
 /* photos */
 .photos{padding-top:clamp(2rem,6vw,4rem);padding-bottom:clamp(3rem,8vw,5rem);max-width:60rem;text-align:center}
-.photo-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,200px),1fr));gap:1.4rem;text-align:left}
-.photo-grid figure{margin:0}
-.photo-grid img{display:block;width:100%;aspect-ratio:4/5;object-fit:cover;border-radius:6px;border:1px solid rgba(255,176,46,.35);background:var(--dusk)}
+.photo-grid{display:flex;flex-wrap:wrap;justify-content:center;gap:1.6rem 1.4rem;text-align:left}
+.photo-grid figure{margin:0;width:min(100%,280px)}
+.photo-btn{display:block;width:100%;padding:0;border:0;background:none;cursor:zoom-in;border-radius:6px;-webkit-tap-highlight-color:transparent}
+.photo-grid img{display:block;width:100%;aspect-ratio:1/1;object-fit:cover;border-radius:6px;border:1px solid rgba(255,176,46,.35);background:var(--dusk)}
 .photo-grid figcaption{margin-top:.5rem;font-family:'Fraunces',Georgia,serif;font-style:italic;color:var(--mute);font-size:.98rem}
+
+/* photo viewer */
+.lightbox{border:0;padding:1rem;background:#17144a;color:var(--ink);border-radius:12px;max-width:min(94vw,820px);max-height:94svh;overflow:auto}
+.lightbox::backdrop{background:rgba(8,7,28,.88)}
+.lightbox img{display:block;max-width:100%;max-height:74svh;margin:0 auto;border-radius:6px}
+.lb-cap{margin:.7rem 0 0;text-align:center;font-family:'Fraunces',Georgia,serif;font-style:italic;color:var(--mute)}
+.lb-close{display:block;margin:0 0 .7rem auto;background:none;border:1px solid rgba(255,176,46,.5);color:var(--gold-soft);border-radius:999px;padding:.5rem 1.2rem;min-height:44px;cursor:pointer}
 
 /* footer */
 .foot{text-align:center;color:var(--mute);padding:3rem 1.5rem calc(4rem + env(safe-area-inset-bottom,0px))}
@@ -257,6 +265,12 @@ body[data-stage="wished"] .smoke path:nth-child(3){animation-delay:.5s}
   <button class="ghost" id="replay" type="button">Light the candle again</button>
 </footer>
 
+<dialog class="lightbox" id="lightbox" aria-label="Photo viewer">
+  <button class="lb-close" id="lbClose" type="button">Close</button>
+  <img id="lbImg" alt="">
+  <p class="lb-cap" id="lbCap"></p>
+</dialog>
+
 <button class="sound" id="soundBtn" type="button" aria-pressed="false" hidden>Music off</button>
 
 <script>
@@ -290,9 +304,16 @@ body[data-stage="wished"] .smoke path:nth-child(3){animation-delay:.5s}
       { label: 'Together', text: 'May this be the year our life together begins, and may every year after it start with you beside me.' }
     ],
 
-    // Add photos by putting files in an "images" folder next to index.html, then list them:
-    // photos: [ { src: 'images/one.jpg', caption: 'The day we ...' } ],
-    photos: [],
+    // Photos live in the "images" folder next to index.html.
+    // The captions below are just the dates the photos were taken. Replace them with your own words.
+    // "pos" chooses which part of the photo stays visible in the square tile (tap a tile to see the whole photo).
+    photos: [
+      { src: 'images/moment-1.jpg', caption: 'January 31, 2026', pos: '50% 35%' },
+      { src: 'images/moment-2.jpg', caption: 'March 21, 2026',   pos: '50% 50%' },
+      { src: 'images/moment-3.jpg', caption: 'March 31, 2026',   pos: '50% 30%' },
+      { src: 'images/moment-4.jpg', caption: 'April 12, 2026',   pos: '52% 50%' },
+      { src: 'images/moment-5.jpg', caption: 'May 28, 2026',     pos: '50% 40%' }
+    ],
 
     // Her birthday, to show "Today is your day" or a countdown. Example: { month: 3, day: 14 }
     birthday: { month: 12, day: 22 },
@@ -366,13 +387,34 @@ body[data-stage="wished"] .smoke path:nth-child(3){animation-delay:.5s}
   /* ---------- photos ---------- */
   if (CONFIG.photos && CONFIG.photos.length) {
     $('photos').hidden = false;
+    const lb = $('lightbox');
+    const canZoom = typeof lb.showModal === 'function';
+    if (canZoom) {
+      $('lbClose').addEventListener('click', () => lb.close());
+      lb.addEventListener('click', (e) => { if (e.target === lb) lb.close(); });
+    }
     CONFIG.photos.forEach((p) => {
       const fig = el('figure');
       const img = el('img');
       img.src = p.src;
-      img.alt = p.caption || 'A photo of us';
+      img.alt = 'The two of us' + (p.caption ? ', ' + p.caption : '');
       img.loading = 'lazy';
-      fig.appendChild(img);
+      if (p.pos) img.style.objectPosition = p.pos;
+      if (canZoom) {
+        const b = el('button', 'photo-btn');
+        b.type = 'button';
+        b.setAttribute('aria-label', 'View larger' + (p.caption ? ': ' + p.caption : ''));
+        b.appendChild(img);
+        b.addEventListener('click', () => {
+          $('lbImg').src = p.src;
+          $('lbImg').alt = img.alt;
+          $('lbCap').textContent = p.caption || '';
+          lb.showModal();
+        });
+        fig.appendChild(b);
+      } else {
+        fig.appendChild(img);
+      }
       if (p.caption) fig.appendChild(el('figcaption', '', p.caption));
       $('photoGrid').appendChild(fig);
     });
