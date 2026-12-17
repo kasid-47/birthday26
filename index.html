@@ -101,6 +101,16 @@ body[data-stage="wished"] .smoke path:nth-child(3){animation-delay:.5s}
 .cue svg{width:18px;height:18px;animation:bob 2.2s ease-in-out infinite}
 @keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(4px)}}
 
+/* lock screen */
+body.locked .altar,body.locked .actions,body.locked .hb{display:none}
+.lock{margin-top:2.2rem;display:flex;flex-direction:column;align-items:center;gap:1.4rem}
+.lock-line{margin:0;font-family:'Fraunces',Georgia,serif;font-style:italic;font-weight:350;font-size:clamp(1.3rem,4vw,1.8rem);color:var(--gold-soft)}
+.count{display:flex;gap:clamp(.9rem,4vw,2rem)}
+.count div{display:flex;flex-direction:column;align-items:center;min-width:3.4rem}
+.count span{font-family:'Fraunces',Georgia,serif;font-weight:300;font-size:clamp(2.2rem,10vw,4rem);line-height:1;color:var(--ink);font-variant-numeric:tabular-nums;text-shadow:0 0 28px rgba(255,176,46,.3)}
+.count small{margin-top:.5rem;color:var(--mute);font-size:.9rem}
+.lock-date{margin:0;color:var(--mute)}
+
 /* letter */
 .page{max-width:40rem;margin:0 auto;padding:0 1.5rem}
 .letter{padding-top:clamp(4.5rem,12vw,8rem);padding-bottom:clamp(3rem,8vw,5rem)}
@@ -177,7 +187,7 @@ body[data-stage="wished"] .smoke path:nth-child(3){animation-delay:.5s}
 </style>
 </head>
 
-<body data-stage="dark">
+<body data-stage="dark" class="locked">
 <div class="sky-bg" aria-hidden="true"></div>
 <canvas id="sky" aria-hidden="true"></canvas>
 
@@ -188,6 +198,17 @@ body[data-stage="wished"] .smoke path:nth-child(3){animation-delay:.5s}
       <span class="name"><span class="nm">Esmat Ara</span> <span class="nm">Kabir Ezu</span></span>
     </h1>
     <p class="when" id="when" hidden></p>
+
+    <div class="lock" id="lock" hidden>
+      <p class="lock-line">Something is waiting for you.</p>
+      <div class="count" id="count" role="timer">
+        <div><span id="cdD">0</span><small>days</small></div>
+        <div><span id="cdH">00</span><small>hours</small></div>
+        <div><span id="cdM">00</span><small>minutes</small></div>
+        <div><span id="cdS">00</span><small>seconds</small></div>
+      </div>
+      <p class="lock-date" id="lockDate"></p>
+    </div>
 
     <div class="altar" id="altar">
       <svg viewBox="0 40 120 164" aria-hidden="true" focusable="false">
@@ -246,9 +267,9 @@ body[data-stage="wished"] .smoke path:nth-child(3){animation-delay:.5s}
     <noscript><p class="hint">This page needs JavaScript to open your gift.</p></noscript>
   </header>
 
-  <section class="page letter" id="letter" aria-label="A letter for you"></section>
+  <section class="page letter" id="letter" aria-label="A letter for you" hidden></section>
 
-  <section class="page wishes" aria-labelledby="wishesTitle">
+  <section class="page wishes" id="wishesSec" aria-labelledby="wishesTitle" hidden>
     <h2 id="wishesTitle">Wishes for you</h2>
     <div class="lamps" id="lamps"></div>
     <p class="wish-text" id="wishText" aria-live="polite">Tap a lantern to light it.</p>
@@ -260,7 +281,7 @@ body[data-stage="wished"] .smoke path:nth-child(3){animation-delay:.5s}
   </section>
 </main>
 
-<footer class="foot">
+<footer class="foot" id="foot" hidden>
   <p class="sign">Made for you by Kasid.</p>
   <button class="ghost" id="replay" type="button">Light the candle again</button>
 </footer>
@@ -315,8 +336,10 @@ body[data-stage="wished"] .smoke path:nth-child(3){animation-delay:.5s}
       { src: 'moment-5.jpg', caption: 'May 28, 2026',     pos: '50% 40%' }
     ],
 
-    // Her birthday, to show "Today is your day" or a countdown. Example: { month: 3, day: 14 }
-    birthday: { month: 12, day: 22 },
+    // Her birthday. While "lock" is true, the page shows only a countdown until midnight
+    // (on the visitor's own device clock) at the start of this date, then opens by itself.
+    birthday: { year: 2026, month: 12, day: 22 },
+    lock: true,   // set to false to open the page right away
 
     // Optional song file next to index.html. Example: 'song.mp3'
     music: ''
@@ -340,13 +363,13 @@ body[data-stage="wished"] .smoke path:nth-child(3){animation-delay:.5s}
   };
 
   /* ---------- letter ---------- */
-  (function buildLetter() {
+  function buildLetter() {
     const box = $('letter');
     box.appendChild(el('p', 'salutation', 'Dear ' + CONFIG.nickname + ','));
     CONFIG.letter.forEach((t) => box.appendChild(el('p', '', t)));
     box.appendChild(el('p', 'closing', CONFIG.closing));
     box.appendChild(el('p', 'from', CONFIG.from));
-  })();
+  }
 
   /* ---------- wishes (lanterns) ---------- */
   const lampSVG =
@@ -361,6 +384,7 @@ body[data-stage="wished"] .smoke path:nth-child(3){animation-delay:.5s}
 
   const lamps = [];
   const wishText = $('wishText');
+  function buildWishes() {
   CONFIG.wishes.forEach((w, i) => {
     const b = el('button', 'lamp');
     b.type = 'button';
@@ -372,6 +396,7 @@ body[data-stage="wished"] .smoke path:nth-child(3){animation-delay:.5s}
     $('lamps').appendChild(b);
     lamps.push(b);
   });
+  }
 
   function selectWish(i) {
     lamps.forEach((b, j) => b.setAttribute('aria-pressed', String(j === i)));
@@ -385,6 +410,7 @@ body[data-stage="wished"] .smoke path:nth-child(3){animation-delay:.5s}
   }
 
   /* ---------- photos ---------- */
+  function buildPhotos() {
   if (CONFIG.photos && CONFIG.photos.length) {
     $('photos').hidden = false;
     const lb = $('lightbox');
@@ -419,16 +445,17 @@ body[data-stage="wished"] .smoke path:nth-child(3){animation-delay:.5s}
       $('photoGrid').appendChild(fig);
     });
   }
+  }
 
   /* ---------- birthday line ---------- */
-  if (CONFIG.birthday) {
-    const now = new Date();
-    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-    let next = new Date(now.getFullYear(), CONFIG.birthday.month - 1, CONFIG.birthday.day);
-    if (next < today) next = new Date(now.getFullYear() + 1, CONFIG.birthday.month - 1, CONFIG.birthday.day);
-    const n = Math.round((next - today) / 86400000);
-    $('when').textContent = n === 0 ? 'Today is your day.' : n === 1 ? 'Your birthday is tomorrow.' : n + ' days until your birthday.';
-    $('when').hidden = false;
+  function showWhen() {
+    const B = CONFIG.birthday;
+    if (!B) return;
+    const now = new Date(Date.now());
+    if (now.getFullYear() === B.year && now.getMonth() + 1 === B.month && now.getDate() === B.day) {
+      $('when').textContent = 'Today is your day.';
+      $('when').hidden = false;
+    }
   }
 
   /* ---------- music ---------- */
@@ -439,7 +466,7 @@ body[data-stage="wished"] .smoke path:nth-child(3){animation-delay:.5s}
     audio = new Audio(CONFIG.music);
     audio.loop = true;
     audio.volume = 0.6;
-    soundBtn.hidden = false;
+    audio.preload = 'none';
     soundBtn.addEventListener('click', () => {
       const on = soundBtn.getAttribute('aria-pressed') !== 'true';
       userMuted = !on;
@@ -685,6 +712,51 @@ body[data-stage="wished"] .smoke path:nth-child(3){animation-delay:.5s}
   if ('IntersectionObserver' in window) {
     new IntersectionObserver(([e]) => body.classList.toggle('past-hero', !e.isIntersecting), { threshold: 0.15 })
       .observe($('top'));
+  }
+
+  /* ---------- lock until the birthday ---------- */
+  const LB = CONFIG.birthday;
+  const unlockAt = (CONFIG.lock && LB) ? new Date(LB.year, LB.month - 1, LB.day, 0, 0, 0).getTime() : 0;
+  const preview = /[?&]preview(=|&|$)/.test(window.location.search);
+  let tick = null;
+
+  function unlockPage() {
+    if (tick) { clearInterval(tick); tick = null; }
+    body.classList.remove('locked');
+    $('lock').hidden = true;
+    $('letter').hidden = false;
+    $('wishesSec').hidden = false;
+    $('foot').hidden = false;
+    buildLetter();
+    buildWishes();
+    buildPhotos();
+    showWhen();
+    if (audio) soundBtn.hidden = false;
+  }
+
+  const pad = (n) => String(n).padStart(2, '0');
+  function renderCount() {
+    const left = unlockAt - Date.now();
+    if (left <= 0) { unlockPage(); return; }
+    const s = Math.floor(left / 1000);
+    const d = Math.floor(s / 86400);
+    const h = Math.floor((s % 86400) / 3600);
+    const m = Math.floor((s % 3600) / 60);
+    $('cdD').textContent = d;
+    $('cdH').textContent = pad(h);
+    $('cdM').textContent = pad(m);
+    $('cdS').textContent = pad(s % 60);
+    $('count').setAttribute('aria-label', d + ' days, ' + h + ' hours, ' + m + ' minutes left');
+  }
+
+  if (unlockAt && Date.now() < unlockAt && !preview) {
+    const when = new Date(LB.year, LB.month - 1, LB.day).toLocaleDateString('en-US', { month: 'long', day: 'numeric' });
+    $('lockDate').textContent = 'It opens at midnight on ' + when + '.';
+    $('lock').hidden = false;
+    renderCount();
+    tick = setInterval(renderCount, 1000);
+  } else {
+    unlockPage();
   }
 
   window.addEventListener('resize', resize);
