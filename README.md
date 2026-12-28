@@ -35,8 +35,10 @@ Everything personal lives in one block near the top of the `<script>` section of
 | `birthday` | The date the page unlocks, as `year`, `month` and `day` |
 | `lock` | `true` shows only a countdown until the birthday, `false` opens the page right away |
 | `music` | Optional song file placed next to `index.html`, for example `'song.mp3'` |
+| `archive` | `true` hides the whole page behind a placeholder (see "Hiding the page after the event") |
+| `accessKeyHash` | The SHA-256 hash of the access key used to open the page while it is hidden |
 
-The full name in the page title and the main heading is written directly in the HTML. Search the file for the current name to change it.
+The full name in the main heading is written directly in the HTML, and the page title is built from it. Search the file for the current name to change it. The placeholder text is also plain HTML, in the section marked `placeholder`.
 
 ## Photos
 
@@ -51,8 +53,19 @@ Before uploading new photos, resize them to about 1500 pixels on the longest sid
 While `lock` is `true` and the date has not arrived, the page shows only a countdown. The letter, wishes and photos are not placed on the page until it unlocks.
 
 - It unlocks at midnight at the start of the `birthday` date, using the visitor's own device clock and time zone. After that it stays open permanently.
-- Add `?preview` to the address to skip the lock while testing, for example `https://kasid-47.github.io/birthday26/?preview`.
+- Add `?preview` to the address to skip the countdown while testing. This does not open the page while `archive` is on.
 - This is a gentle lock for a surprise, not a security feature. The content and photos are still in the public repository, so anyone who views the source or opens a photo address directly can see them.
+
+## Hiding the page after the event
+
+Set `archive: true` to hide the whole page behind a plain placeholder. Nothing is deleted, and the page title and link preview stay neutral.
+
+- Visitors who open the plain address see only the placeholder.
+- To open the page anyway, add `?key=` followed by your access key to the address.
+- The key itself is not stored in the files, only its SHA-256 hash in `accessKeyHash`. To change the key, create a hash of the new one (for example `echo -n "newkey" | sha256sum`) and paste it in.
+- Set `archive: false` to make the page public again.
+
+This keeps casual visitors out, but it is not real security. The files in a public repository, including the photos, can still be opened by anyone who finds the repository or the file addresses. For stronger privacy, make the repository private (GitHub Pages from a private repository needs a paid GitHub plan) or remove the files.
 
 ## Deploying with GitHub Pages
 
@@ -71,7 +84,7 @@ Open `index.html` in a browser, with the photos in the same folder. For a more f
 python3 -m http.server 8000
 ```
 
-Then open `http://localhost:8000/?preview`. An internet connection is needed to load the fonts.
+Then open `http://localhost:8000/?key=YOURKEY` while `archive` is on, or `http://localhost:8000/` otherwise. An internet connection is needed to load the fonts.
 
 ## Notes
 

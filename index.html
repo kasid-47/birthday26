@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Happy Birthday, Esmat Ara Kabir Ezu</title>
-<meta name="description" content="A birthday page made with love.">
+<title>A small page</title>
+<meta name="description" content="A small page.">
+<meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#100e30">
-<meta property="og:title" content="Happy Birthday, Esmat Ara Kabir Ezu">
-<meta property="og:description" content="Light the candle. Make a wish.">
+<meta property="og:title" content="A small page">
 <meta property="og:type" content="website">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 3c3 5 8 8 8 14a8 8 0 0 1-16 0c0-6 5-9 8-14z' fill='%23ffb02e'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -101,6 +101,12 @@ body[data-stage="wished"] .smoke path:nth-child(3){animation-delay:.5s}
 .cue svg{width:18px;height:18px;animation:bob 2.2s ease-in-out infinite}
 @keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(4px)}}
 
+/* closed page placeholder */
+body.gated main,body.gated footer,body.gated .sound{display:none}
+.placeholder{position:relative;z-index:1;min-height:100svh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:2rem 1.5rem}
+.ph-title{margin:0 0 .7rem;font-family:'Fraunces',Georgia,'Times New Roman',serif;font-style:italic;font-weight:300;font-size:clamp(1.8rem,6vw,2.8rem);line-height:1.2;color:var(--gold-soft)}
+.ph-text{margin:0;color:var(--mute)}
+
 /* lock screen */
 body.locked .altar,body.locked .actions,body.locked .hb{display:none}
 .lock{margin-top:2.2rem;display:flex;flex-direction:column;align-items:center;gap:1.4rem}
@@ -187,9 +193,14 @@ body.locked .altar,body.locked .actions,body.locked .hb{display:none}
 </style>
 </head>
 
-<body data-stage="dark" class="locked">
+<body data-stage="dark" class="locked gated">
 <div class="sky-bg" aria-hidden="true"></div>
 <canvas id="sky" aria-hidden="true"></canvas>
+
+<section class="placeholder" id="placeholder" aria-labelledby="phTitle">
+  <h1 class="ph-title" id="phTitle">This page is closed for now.</h1>
+  <p class="ph-text">Thank you for stopping by.</p>
+</section>
 
 <main>
   <header class="hero" id="top">
@@ -340,6 +351,14 @@ body.locked .altar,body.locked .actions,body.locked .hb{display:none}
     // (on the visitor's own device clock) at the start of this date, then opens by itself.
     birthday: { year: 2026, month: 12, day: 22 },
     lock: true,   // set to false to open the page right away
+
+    // After the event: with archive true, the whole page is hidden behind a plain placeholder.
+    // It opens only when the address ends with ?key=YOURKEY (nothing is deleted).
+    // accessKeyHash is the SHA-256 of the key, so the key itself is not written in this file.
+    // To change the key, run:  echo -n "newkey" | sha256sum   and paste the result below.
+    // Set archive to false to make the page public again.
+    archive: true,
+    accessKeyHash: 'e74d87d20a8dddeda43a313e20e3d86183a6c913f6532b506d31af176e51ddfb',
 
     // Optional song file next to index.html. Example: 'song.mp3'
     music: ''
@@ -749,14 +768,39 @@ body.locked .altar,body.locked .actions,body.locked .hb{display:none}
     $('count').setAttribute('aria-label', d + ' days, ' + h + ' hours, ' + m + ' minutes left');
   }
 
-  if (unlockAt && Date.now() < unlockAt && !preview) {
-    const when = new Date(LB.year, LB.month - 1, LB.day).toLocaleDateString('en-US', { month: 'long', day: 'numeric' });
-    $('lockDate').textContent = 'It opens at midnight on ' + when + '.';
-    $('lock').hidden = false;
-    renderCount();
-    tick = setInterval(renderCount, 1000);
+  function startPage() {
+    if (unlockAt && Date.now() < unlockAt && !preview) {
+      const when = new Date(LB.year, LB.month - 1, LB.day).toLocaleDateString('en-US', { month: 'long', day: 'numeric' });
+      $('lockDate').textContent = 'It opens at midnight on ' + when + '.';
+      $('lock').hidden = false;
+      renderCount();
+      tick = setInterval(renderCount, 1000);
+    } else {
+      unlockPage();
+    }
+  }
+
+  /* ---------- archive gate: placeholder unless the address has the key ---------- */
+  async function hasAccess() {
+    if (!CONFIG.archive) return true;
+    const key = new URLSearchParams(window.location.search).get('key');
+    if (!key || !window.crypto || !window.crypto.subtle) return false;
+    const buf = await window.crypto.subtle.digest('SHA-256', new TextEncoder().encode(key));
+    const hex = Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, '0')).join('');
+    return hex === CONFIG.accessKeyHash;
+  }
+
+  function openSite() {
+    body.classList.remove('gated');
+    $('placeholder').hidden = true;
+    document.title = 'Happy Birthday, ' + Array.from(document.querySelectorAll('.nm')).map((n) => n.textContent).join(' ');
+    startPage();
+  }
+
+  if (!CONFIG.archive) {
+    openSite();
   } else {
-    unlockPage();
+    hasAccess().then((ok) => { if (ok) openSite(); }).catch(() => {});
   }
 
   window.addEventListener('resize', resize);
